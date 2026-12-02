@@ -17,6 +17,7 @@
 7. [변수 설명](#변수-설명)
 8. [데이터 출처](#데이터-출처)
 9. [한계와 참고](#한계와-참고)
+10. [라이선스](#라이선스)
 
 ## 한눈에 보기
 
@@ -27,6 +28,7 @@
 | ③ SD 시뮬레이션 | 점포-연 폐업 확률 → 점포 수 stock-flow. 실제 신규 점포를 넣은 2021→2025 검증과 정보 활용률(α) 시나리오 | 점포-연 19,625건 | 8단계 | `outputs/yearly/` |
 | ④ 피지컬 AI 시나리오 | ③에서 신규 점포 중 비율 ρ를 자동화형으로 두고 주변 집적 효과를 λ만큼 줄인 반사실 시나리오 | ③과 같음 | 10단계 | `outputs/physical_ai/` |
 | ⑤ 피드백 확장 SD | 공실 재진입 고리로 진입을 내생화하고, 판별 검증(2026년 홀드아웃 포함)과 2027~2030 정책 예측 | ③ + 4월 기준 17개 동 패널(2016~2026) | 12~14단계 | `outputs/sd_feedback/` |
+| ⑥ SD 고도화 (후속) | ⑤를 엔진으로 두고 디지털 트윈(매년 동기화·나우캐스팅), 강화학습 결정 고리(구청 예산 배분), Sim-to-Real 평가를 더함 | ⑤와 같음 | 15~17단계 | `outputs/twin_rl/` |
 
 핵심 결과
 - **집적(전체 음식점 수)은 일관되게 폐업 위험을 낮춥니다.** 100m 안 음식점이 10곳 많을수록 위험 7.9% 감소(HR 0.921, 모형 B). 네 반경 모두와 100m의 5개 기준일 모두에서 유의하고, 동 고정효과를 넣어도 유지됩니다.
@@ -37,19 +39,24 @@
 
 ## 논문 표·그림과 코드·결과 파일
 
-| 논문 | 내용 | 결과 파일 | 코드 |
-|---|---|---|---|
-| 그림 1 | 연구 모형과 SD 인과 고리(R1·B1·B2) | `outputs/paper/fig1_research_model.png` (원본 `fig1_research_model.html`) | — |
-| 표 1 | 반경별 경쟁 변수 HR | `outputs/tables/cox_radius_models.csv` | 4단계 |
-| 표 2 | 경쟁 네트워크 지표 HR, 우도비 검정 | `outputs/tables/cox_network_models.csv` | 4단계 |
-| 3.1절 본문 | Kaplan-Meier, 시간가변 계수, 강건성 | `outputs/tables/km_by_adjacent_biz_200m.csv`, `cox_time_varying_r.csv`, `cox_robustness_300m.csv` | 4단계 |
-| 3.2절 본문 | 기준일별 100m HR | `outputs/yearly/yearly_cox_summary.csv` | 7단계 |
-| 2.4절 식 (3)~(5) | SD 폐업 확률 계수 | `outputs/yearly/sd_params.csv`, `sd_run_log.txt` | 8단계 |
-| 2.4절 식 (6) | 공실 재진입 진입식 | `outputs/sd_feedback/dong_panel_april.csv` (추정치는 12단계 실행 출력) | 12단계 |
-| 표 3, 3.3절 | SD 판별 검증, 동 고정효과 | `outputs/sd_feedback/val_summary.csv`, `val_auc.csv`, `fe_coef.csv`, `val_log.txt` | 13단계 |
-| 3.4절 본문 | 정보 활용 시나리오(2021~2025) | `outputs/yearly/sd_run_log.txt`, `sd_scenarios.csv` | 8단계 |
-| 표 4, 3.5절 | 피지컬 AI 시나리오 | `outputs/physical_ai/pai_summary.csv` | 10단계 |
-| 그림 2, 3.6절 | 검증 궤적과 2027~2030 정책 예측 | `outputs/sd_feedback/fig_validation_forecast.png`, `fc_summary.csv` | 13·14단계 |
+학회 투고본(5쪽, 단기 논문)과 기말 레포트(Full Version)의 표 번호가 다릅니다. 두 번호를 함께 적었습니다.
+
+| 단기 논문 | 기말 레포트 | 내용 | 결과 파일 | 코드 |
+|---|---|---|---|---|
+| 그림 1 | 그림 1 | 연구 모형과 SD 인과 고리(R1·B1·B2) | `outputs/paper/fig1_research_model.png` (원본 `fig1_research_model.html`) | — |
+| — | 표 3 | 기술통계 | `outputs/tables/variable_summary.csv` | 4단계 |
+| 3.1절 본문 | 표 4 | Kaplan-Meier | `outputs/tables/km_by_adjacent_biz_200m.csv` | 4단계 |
+| — | 표 5 | 변수 선택 결과(반경·네트워크·SD 위험식 변수, 업력 형태, λ 식별) | `outputs/tables/cox_radius_models.csv`, `cox_network_models.csv`, `outputs/yearly/sd_params.csv`, `var_check_age.csv`, `var_check_lambda.csv` | 4·8·8b단계 |
+| 표 1 | 표 6 | 반경별 경쟁 변수 HR | `outputs/tables/cox_radius_models.csv`, `cox_full_300m_model_b.csv` | 4단계 |
+| 표 2 | 표 7 | 경쟁 네트워크 지표 HR, 우도비 검정 | `outputs/tables/cox_network_models.csv` | 4단계 |
+| 3.1절 본문 | 표 8, 5.5절 | 강건성, 시간가변 계수 | `outputs/tables/cox_robustness_300m.csv`, `cox_time_varying_r.csv` | 4단계 |
+| 3.2절 본문 | 표 9 | 기준일별 Cox | `outputs/yearly/yearly_cox_summary.csv` | 6·7단계 |
+| 2.4절 식 (3)~(5) | 표 10 | 점포-연 위험식(cloglog) | `outputs/yearly/sd_params.csv`, `sd_run_log.txt` | 8단계 |
+| 2.4절 식 (6) | 그림 1, 진입식 | 공실 재진입 진입식 | `outputs/sd_feedback/dong_panel_april.csv` (추정치는 12단계 실행 출력) | 12단계 |
+| 표 3, 3.3절 | 표 11, 5.7절 | SD 판별 검증, AUC, 동 고정효과, 외생 진입 검증 | `outputs/sd_feedback/val_summary.csv`, `val_auc.csv`, `fe_coef.csv`, `val_log.txt`, `outputs/yearly/sd_backtest.csv` | 8·13단계 |
+| 3.4절 본문 | 표 12 | 정보 활용 시나리오(2021~2025) | `outputs/yearly/sd_scenarios.csv`, `sd_run_log.txt` | 8단계 |
+| 표 4, 3.5절 | 표 13 | 피지컬 AI 시나리오 | `outputs/physical_ai/pai_summary.csv` | 10단계 |
+| 그림 2, 3.6절 | 표 14, 그림 2 | 검증 궤적과 2027~2030 정책 예측 | `outputs/sd_feedback/fig_validation_forecast.png`, `fc_summary.csv` | 13·14단계 |
 
 ## 연구 설계
 
@@ -113,7 +120,7 @@ D(t)   = Σ pᵢ(t),  pᵢ(t) = 1 − exp(−exp(ηᵢ(t)))    점포별 1년 �
 
 - C₂₀₀·BIZ₂₀₀은 그해 영업 점포로 매년 다시 세므로 폐업이 밀도를 낮춰 다음 해 위험을 높입니다(R1 집적 고리).
 - 계수(점포-연 19,625건): BIZ₂₀₀ 10곳당 HR 0.969(p < .001), C₂₀₀ 1.026(p = .07). 회차마다 계수를 추정 분포에서 뽑아 200회 반복합니다.
-- 실제 신규 점포를 넣으면 2022~2025년 점포 수 오차는 −1.7~+0.4%로, 평균 폐업률만 쓰는 단순 모형(−2.3~+0.7%)과 구별되지 않습니다. 이 한계는 ⑤에서 진입을 내생화해 보완했습니다.
+- 실제 신규 점포를 넣으면 2022~2025년 점포 수 오차는 −1.7~+0.4%로, 평균 폐업률만 쓰는 단순 모형(−1.4~+0.7%)과 구별되지 않습니다. 이 한계는 ⑤에서 진입을 내생화해 보완했습니다.
 
 정보 활용률 시나리오: 정보를 받은 신규 점포(비율 α)는 무작위 후보지 5곳과 원래 입지 중 예상 폐업 확률이 가장 낮은 곳을 고릅니다.
 
@@ -184,6 +191,20 @@ BIZ*ᵢ(t) = BIZ₂₀₀ᵢ(t) − λ · (반경 200m 안 자동화형 점포 �
 
 <p align="center"><img src="outputs/sd_feedback/fig_validation_forecast.png" width="80%"></p>
 
+### ⑥ SD 고도화: 디지털 트윈 · 강화학습 결정 고리 · Sim-to-Real (15~17단계, 후속 분석)
+
+⑤의 Cox–SD를 그대로 엔진으로 두고 세 층을 얹었습니다. 기말 레포트 본문에는 넣지 않은 후속 분석입니다. 채택 기준은 "학습에 쓰지 않은 해의 실제 자료에서 나아지는가"이며, 기각한 설계의 결과는 `outputs/twin_rl/archive/`에 남겼습니다.
+
+| 층 | 내용 | 주요 결과 | 결과 파일 |
+|---|---|---|---|
+| ① 디지털 트윈 (15단계) | ⑤를 numpy로 벡터화(4년 1회 0.07초), 위험식에 동·연도 고정효과와 개업 1년 차 더미 추가, 매년 4월 실제 점포로 동기화, 4~9월 인허가로 그해 진입 보정 | 같은 1년 앞 예측에서 2023~2026년 점포 수 절대오차 평균 2.5%(동기화) → 1.9%(+나우캐스팅), 2026년만 3.3% → 1.2%. 2022년에서 출발해 갱신 없이 돌리면 오차가 쌓여 4년째(2026) 9.1% | `twin_sync.csv`, `twin_check.csv`, `twin_params.csv` |
+| ② 결정 고리 (16단계) | 구청이 2027~2030년 매년 예산 150단위를 경영안정 지원(R)과 공실 매칭(V)에 배분. 13개 매개변수 정책을 진화 전략으로 학습, 지원 효과 등 가정은 범위 안에서 무작위화 | 지원 없음 대비 6년 폐업: 위험 점수 순 지원(RISK) −15.5곳, 무작위 −11.8곳. RISK − 무작위 = 평균 −3.8곳(SE 0.8)이지만 세계별 5~95% 범위 [−25, +20], RISK가 나은 세계 61% → 방향은 일관되나 크기는 단정하지 않음. 학습 정책은 RISK·GREEDY와 차이 없음. V는 점포 +48곳·폐업 +23곳 | `rl_summary.csv`, `rl_eval.csv`, `rl_policy.json` |
+| ③ Sim-to-Real (17단계) | 실제 자료로 위험 점수 검증, 2023년 트윈에서 학습한 정책을 2026년 트윈에 적용, 범위 밖 스트레스 10종 | 위험 상위 150곳 실제 폐업률 = 평균의 1.87/1.44/1.13배(2023/24/25 평가, 3개 구간 평균 1.48배; 상위 150곳 폐업이 20곳 안팎이라 흔들림이 큼), 상위 400곳은 1.38/1.54/1.38배. 보정 전 트윈은 약 1.9배라 과신 보정 s를 넣음. 시간 이전 성과 비율 0.90. 스트레스 10종 모두에서 위험 점수 계열이 최선과 1.8 이내 | `s2r_sensor_folds.csv`, `s2r_sensor_twin.csv`, `s2r_sensor.csv`, `s2r_transfer.csv`, `s2r_stress.csv`, `s2r_robust.csv` |
+
+- 기각: 집적 효과 비선형(ln·제곱), 공실 이월(p = .75), 상반기 폐업으로 폐업 보정, 예산 시점(페이싱) 학습(평가 지평에 따라 결론이 뒤집힘).
+- 지원 효과 ψ와 매칭 성공률 κ는 자료가 없는 가정이므로 효과의 크기가 아니라 정책 순위만 해석합니다.
+- 트윈의 과신 보정 s ~ U(0.55, 0.80)은 트윈 안 상위 150·400곳 리프트와 AUC(`s2r_sensor_twin.csv`: s = 0.55~0.80에서 리프트150 1.43~1.69, AUC 0.57~0.59)가 실측 3개 구간 평균(1.48, 1.43, 0.596)과 맞는 범위입니다. 2025년 한 구간처럼 더 약한 경우(1.13)는 스트레스 S10(s = 0.45)으로 따로 봅니다.
+
 ## 실행 방법
 
 프로젝트 폴더에서 번호 순서대로 실행합니다. 각 스크립트는 파일 위치를 기준으로 경로를 찾으므로 어느 폴더에서 실행해도 됩니다. 난수 시드가 고정되어 있어 같은 결과가 나옵니다.
@@ -201,6 +222,7 @@ python code/04_cox_analysis.py      # 생존분석 → outputs/results_summary.m
 python code/06_yearly_cohorts.py    # 코호트 5개 → data/yearly/  (약 1분)
 python code/07_yearly_cox.py        # → outputs/yearly/yearly_cox_summary.csv  (약 2분)
 python code/08_sd_simulation.py all > outputs/yearly/sd_run_log.txt   # 계수·검증·정보 시나리오 (40분 이상)
+python code/08b_variable_checks.py > outputs/yearly/var_check_log.txt  # 기말 레포트 표 5: 업력 형태 비교, λ 식별 (약 1분)
 
 # ④ 피지컬 AI 시나리오
 python code/10_sd_physical_ai.py check   # ρ = 0 결과가 8단계와 같은지 확인 (1분)
@@ -211,6 +233,12 @@ python code/10_sd_physical_ai.py fig     # 그림
 python code/12_sd_feedback_model.py      # 4월 기준 동 패널 + 진입식 추정치 (수 초)
 python code/13_sd_validation.py          # 판별 검증 9개 사례 × 100회 (2코어 약 5분)
 python code/14_sd_forecast.py            # 2027~2030 시나리오 5개 × 100회 + 그림 2 (2코어 약 40분)
+
+# ⑥ SD 고도화 (scikit-learn 필요)
+python code/15_digital_twin.py > outputs/twin_rl/twin_log.txt                          # 트윈 보정·동기화 검증 (약 30초)
+ITERS=120 POP=24 NEVAL=300 python code/16_rl_policy.py > outputs/twin_rl/rl_log.txt    # 강화학습 + 300개 세계 평가 (2코어 약 10분)
+NS=200 SRC_ITERS=80 python code/17_sim2real.py > outputs/twin_rl/s2r_log.txt          # 센서·시간 이전·스트레스·강건성 (2코어 약 20분)
+SENSOR_ONLY=1 python code/17_sim2real.py > outputs/twin_rl/s2r_sensor_log.txt         # 센서 검증만 (약 1분)
 ```
 
 정상 실행 확인
@@ -222,8 +250,11 @@ python code/14_sd_forecast.py            # 2027~2030 시나리오 5개 × 100회
 | 4 | `Cox 표본 2,967개 (매출 결측 808곳 제외, 폐업 1,267건, 군집 72개)` |
 | 6 | 2021 코호트 검증 항목이 모두 `일치 100.00%`, 코호트별 `n=3775, 폐업 1677` … `n=4009, 폐업 660` |
 | 8 | `[추정] 점포-연 19625건, 폐업 2238건 \| C200 10곳당 HR 1.026 (p=0.072), BIZ200 10곳당 HR 0.969 ...` |
+| 8b | `ln(1+업력) [채택] 13683.97 ...`, `[λ 식별] corr(BIZ200, D200) = 0.9989` |
 | 10 | `check`에서 `8단계와 폐업 수 일치 100%` |
 | 12 | `[진입식, 2021년 전이까지 학습] b = 0.260 (SE 0.085, p = 0.0021) ...` |
+| 15 | `[위험식 동·연도 FE] 점포-연 19625건, 폐업 2238건 \| BIZ200 10곳당 HR 0.965 ...` |
+| 17 | 센서 검증 `2023 … lift150 1.871`, `2024 … 1.441`, `2025 … 1.130` |
 
 - 1단계의 좌표 결측 점포는 `data/interim/geocode_cache.csv`(Kakao 지오코딩 결과)로 채우므로 API 키 없이 실행됩니다. 캐시에 없는 9곳(지오코딩 실패)은 좌표 결측으로 제외됩니다.
 - `code/01_preprocess.py`의 `PAPER_VERSION = True`가 논문의 전처리 설정입니다(5개 업태 미분류, 상권 밖 점포 매출 보간).
@@ -242,10 +273,14 @@ code/
   07_yearly_cox.py           7단계: 코호트별 Cox
   yearly_cox_spec.py         7단계가 쓰는 Cox 모형 함수
   08_sd_simulation.py        8단계: SD 계수 추정·검증·정보 활용률 시나리오
+  08b_variable_checks.py     8b단계: SD 위험식 변수 점검(업력 형태, 집적-자동화 λ 식별; 기말 레포트 표 5)
   10_sd_physical_ai.py       10단계: 피지컬 AI 대체 시나리오 (논문 표 4)
   12_sd_feedback_model.py    12단계: 공실 재진입 고리(내생 진입)를 더한 SD 모형 함수, 4월 기준 동 패널
   13_sd_validation.py        13단계: 판별 검증, 2026 홀드아웃, 동 고정효과 (논문 표 3)
   14_sd_forecast.py          14단계: 2027~2030 정책 시나리오 예측 (논문 그림 2)
+  15_digital_twin.py         15단계: 디지털 트윈(벡터화 SD, 동기화·나우캐스팅, 현실 격차 보정)
+  16_rl_policy.py            16단계: 구청 예산 배분 정책을 강화학습(진화 전략)으로 학습·평가
+  17_sim2real.py             17단계: 센서 검증, 시간 이전, 스트레스 시험, 결정 강건성
   review_collection/         네이버 리뷰 수집 과정 기록 (분석 실행에는 필요 없음)
 data/
   raw/                       원자료 (대부분 zip, 코드가 그대로 읽음)
@@ -272,8 +307,13 @@ outputs/
   physical_ai/               ④ 결과
   sd_feedback/               ⑤ 결과 (검증·예측·그림 2·실행 로그)
   paper/                     논문 그림 1
+  yearly/var_check_*         8b단계 결과
+  twin_rl/                   ⑥ 결과 (트윈 검증, RL 정책·평가, Sim-to-Real, archive/는 기각한 설계)
 requirements.txt
+LICENSE                      코드 라이선스(MIT)
 ```
+
+**빠진 단계 번호(05·09·11)**: 작업 중에 있던 탐색용 스크립트의 번호입니다. `05_sd_review_scenarios.py`(리뷰 평판 시나리오를 넣은 초기 SD, 10/17), `09_sd_figures.py`(SD 그림, 10/19), `11_paper_figures.py`(투고본 그림, 10/27)는 최종 결과에 쓰이지 않아 11/3 정리 커밋(`56f7461`)에서 지웠습니다. 기존 번호를 바꾸지 않으려고 새 변수 점검 스크립트는 `08b`로 붙였습니다. 지운 파일은 git 기록에서 볼 수 있습니다.
 
 ## 변수 설명
 
@@ -328,3 +368,9 @@ requirements.txt
 - 리뷰 변수는 관찰 종료 시점의 영업 점포에만 있어 생존 모형에는 넣지 않고, 업종별 자동화 성향(④⑤)에만 씁니다.
 - 상권 매출이 직접 관측되지 않은 971곳 중 943곳은 1km 이내 동일 업종 상권 매출의 역거리가중(IDW) 보간으로 채웠고, 업종 미분류 780곳과 보간 불가 28곳은 결측입니다.
 - 코호트 파일과 최종 데이터에는 점포명·지번주소가 들어 있습니다(공개 인허가 자료).
+
+## 라이선스
+
+- **코드** (`code/` 안의 스크립트): [MIT License](LICENSE). 저작권자는 김은혜·오은준·오주희입니다.
+- **데이터**: MIT 라이선스는 데이터에 적용되지 않습니다. `data/raw/`의 원자료와 이를 가공한 `data/`·`outputs/`의 파일은 원래 출처의 이용 조건을 따릅니다. 인허가 정보와 상권분석서비스 자료는 서울 열린데이터광장, 상가임대료는 성동구, 좌표 보완은 Kakao·VWorld의 조건을 따릅니다. 다시 쓰거나 배포할 때는 각 출처의 이용 조건과 출처 표시 의무를 확인하세요.
+- 리뷰 요약 변수(`data/interim/review_features.csv`, `category_automation_rates.csv`)는 네이버 지도 방문자 리뷰에서 연구 목적으로 만든 점포별 요약값입니다. 리뷰 원문은 포함하지 않으며, 연구 외 목적의 재배포는 권하지 않습니다.
