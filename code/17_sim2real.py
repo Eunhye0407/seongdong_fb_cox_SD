@@ -2,7 +2,9 @@
 
 현실에서 정책 효과(반사실)는 관측할 수 없으므로, 현실 격차(reality gap)를 네 갈래로 나눠 점검한다.
   (1) 센서 검증(실제 자료)  정책이 보는 p̂가 실제로 위험한 점포를 골라내는가.
-      2024년 전이까지 학습한 위험식으로 2025-04-01 실제 점포의 p̂를 계산하고, 실제 1년 폐업률과 비교(보정도·상위 150곳 적중).
+      시간 밖 3개 구간(2021~22→2023, 2021~23→2024, 2021~24→2025)에서 p̂와 실제 1년 폐업을 비교: 상위 150·400곳 리프트, AUC, 보정 기울기.
+      상위 150곳은 폐업이 20곳 안팎이라 구간마다 흔들리므로(1.13~1.87) 3개 구간 평균과 상위 400곳 리프트를 함께 본다.
+      같은 지표를 트윈 안에서도 계산해(s2r_sensor_twin.csv) 15단계의 위험 점수 과신 보정 s의 범위를 정하는 근거로 쓴다.
   (2) 시간 이전(temporal transfer)  2023년까지의 자료로 만든 '과거 트윈'(2023 출발)에서 학습한 정책을
       2026년 자료로 만든 '현재 트윈'에 재학습 없이 투입. 현재 트윈에서 직접 학습한 정책 대비 성과 비율 = 이전 효율.
       (과거 트윈 → 현재 트윈 사이의 계수·진입 변화가 '트윈 → 현실' 격차의 대리 지표)
@@ -12,8 +14,9 @@
   (4) 결정 강건성  무작위 세계 300개에서 RL이 최선 고정 규칙·RISK보다 나은 비율, 가정(ψ, κ, σ_u) 구간별로
 
 입력  15·16단계 모듈, outputs/twin_rl/rl_policy.json
-출력  outputs/twin_rl/s2r_sensor.csv, s2r_transfer.csv, s2r_stress.csv, s2r_robust.csv
-실행  python code/17_sim2real.py         (2코어 약 20분)
+출력  outputs/twin_rl/s2r_sensor_folds.csv(구간별), s2r_sensor.csv(10분위 보정표), s2r_sensor_twin.csv(트윈 안 같은 지표), s2r_sensor_summary.json,
+      s2r_transfer.csv, s2r_stress.csv, s2r_robust.csv
+실행  NS=200 SRC_ITERS=80 python code/17_sim2real.py   (2코어 약 20분; SENSOR_ONLY=1이면 센서 검증만 약 1분)
 """
 import os, sys, json, time, importlib.util, warnings
 import numpy as np, pandas as pd
@@ -35,16 +38,36 @@ def rollout_p(args):
     r.update(psi=wd.psi, kappa=wd.kappa, sigma_u=wd.sigma_u); return r
 
 def sensor():
-    """(1) 실제 2025 코호트: 2024년 전이까지 학습한 트윈 위험식의 p̂ vs 실제 1년 폐업"""
+    """(1) 실제 자료의 시간 밖 3개 구간: 그 전 전이로 학습한 트윈 위험식의 p̂ vs 실제 1년 폐업.
+    상위 150곳·400곳 리프트, AUC, 보정 기울기(실제 폐업 ~ 선형예측의 cloglog 기울기; 1이면 과신 없음)"""
     from sklearn.metrics import roc_auc_score
-    hz = tw.fit_hazard([2021, 2022, 2023, 2024]); st = tw.state_from(tw.CO[2025]); C, B, _, _ = tw.counts(st)
-    p = 1 - np.exp(-np.exp(tw.lin(hz['beta'], st, C, B))); y = tw.CO[2025].ev.values
-    d = pd.DataFrame({'p': p, 'y': y}); d['decile'] = pd.qcut(d.p.rank(method='first'), 10, labels=range(1, 11))
-    T = d.groupby('decile').agg(n=('y', 'size'), pred=('p', 'mean'), actual=('y', 'mean')).reset_index()
-    top = np.argsort(-p)[:150]; rnd = y.mean()
-    extra = dict(auc=roc_auc_score(y, p), top150_actual=y[top].mean(), all_actual=rnd, top150_pred=p[top].mean(), all_pred=p.mean(),
-                 lift=y[top].mean() / rnd, n=len(y), events=int(y.sum()))
-    return T, extra
+    import statsmodels.api as sm
+    rows, dec = [], []
+    for tr, te in (([2021, 2022], 2023), ([2021, 2022, 2023], 2024), ([2021, 2022, 2023, 2024], 2025)):
+        hz = tw.fit_hazard(tr); st = tw.state_from(tw.CO[te]); C, B, _, _ = tw.counts(st)
+        eta = tw.lin(hz['beta'], st, C, B); p = 1 - np.exp(-np.exp(eta)); y = tw.CO[te].ev.values; o = np.argsort(-p)
+        m = sm.GLM(y, sm.add_constant(eta), family=sm.families.Binomial(link=sm.families.links.CLogLog())).fit()
+        rows.append(dict(test_year=te, train=f'{tr[0]}-{tr[-1]}', n=len(y), events=int(y.sum()), auc=roc_auc_score(y, p),
+                         all_actual=y.mean(), top150_actual=y[o[:150]].mean(), top150_events=int(y[o[:150]].sum()), top150_pred=p[o[:150]].mean(),
+                         lift150=y[o[:150]].mean() / y.mean(), lift400=y[o[:400]].mean() / y.mean(),
+                         calib_slope=m.params[1], calib_slope_se=m.bse[1]))
+        d = pd.DataFrame({'p': p, 'y': y}); d['decile'] = pd.qcut(d.p.rank(method='first'), 10, labels=range(1, 11))
+        dec.append(d.groupby('decile').agg(n=('y', 'size'), pred=('p', 'mean'), actual=('y', 'mean')).reset_index().assign(test_year=te))
+    R = pd.DataFrame(rows); mean = R[['auc', 'lift150', 'lift400', 'calib_slope']].mean()
+    return R, pd.concat(dec), dict(mean.round(4)) | {'note': '3개 시간 밖 구간(2023·2024·2025) 평균. 구간별 값은 s2r_sensor_folds.csv'}
+
+def twin_lift(calib_values=(1.0, 0.85, 0.72, 0.6, 0.55, 0.45), sigma_u=(0.0, 0.7), reps=12):
+    """트윈 안에서 같은 지표: 2021~2024 전이로 학습, 2025 실제 코호트에서 1년(외생 진입). s를 실측에 맞추는 근거"""
+    from sklearn.metrics import roc_auc_score
+    hz = tw.fit_hazard([2021, 2022, 2023, 2024]); em = tw.fb.entry_model(2025); rows = []
+    for cs in calib_values:
+        for su in sigma_u:
+            L, L4, A = [], [], []
+            for r in range(reps):
+                T = tw.Twin(hz, em, 2025, [2026], seed=700 + r, sigma_u=su, entry='exo', calib_s=cs); o = T.observe(); _, c = T.step(None)
+                oo = np.argsort(-o['p']); L.append(c[oo[:150]].mean() / c.mean()); L4.append(c[oo[:400]].mean() / c.mean()); A.append(roc_auc_score(c, o['p']))
+            rows.append(dict(calib_s=cs, sigma_u=su, twin_lift150=np.mean(L), twin_lift400=np.mean(L4), twin_auc=np.mean(A)))
+    return pd.DataFrame(rows)
 
 STRESS = {
     'S1 진입 충격 상시(−0.3)': dict(shock=(0, -0.30)),
@@ -62,10 +85,13 @@ STRESS = {
 if __name__ == '__main__':
     t0 = time.time(); pd.set_option('display.width', 250)
     # ---- (1) 센서
-    T, ex = sensor(); T.to_csv(os.path.join(OUT, 's2r_sensor.csv'), index=False, encoding='utf-8-sig')
-    print('[센서 검증, 실제 2025-04 코호트 n=%d, 폐업 %d]' % (ex['n'], ex['events'])); print(T.round(3).to_string(index=False))
-    print({k: round(v, 3) for k, v in ex.items()})
-    json.dump(ex, open(os.path.join(OUT, 's2r_sensor_summary.json'), 'w'), indent=1)
+    R, D, ex = sensor()
+    R.to_csv(os.path.join(OUT, 's2r_sensor_folds.csv'), index=False, encoding='utf-8-sig'); D.to_csv(os.path.join(OUT, 's2r_sensor.csv'), index=False, encoding='utf-8-sig')
+    TL = twin_lift(); TL.to_csv(os.path.join(OUT, 's2r_sensor_twin.csv'), index=False, encoding='utf-8-sig')
+    json.dump(ex, open(os.path.join(OUT, 's2r_sensor_summary.json'), 'w'), indent=1, ensure_ascii=False)
+    print('[센서 검증: 실제 자료, 시간 밖 3개 구간]'); print(R.round(3).to_string(index=False)); print('평균', ex)
+    print('[같은 지표, 트윈 안(2025 출발 1년)]'); print(TL.round(3).to_string(index=False))
+    if os.environ.get('SENSOR_ONLY') == '1': sys.exit(0)
     kinds = ['NONE', 'RISK', 'GREEDY', 'VAC', 'MIX_0.25', 'MIX_0.5', 'MIX_0.75']
     hz = tw.fit_hazard(tw.sd.YEARS); bi = hz['names'].index('BIZ200'); ci = hz['names'].index('const')
     trp = os.path.join(OUT, 's2r_transfer_runs.csv')
