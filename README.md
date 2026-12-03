@@ -47,6 +47,7 @@
 | — | 표 3 | 기술통계 | `outputs/tables/variable_summary.csv` | 4단계 |
 | 3.1절 본문 | 표 4 | Kaplan-Meier | `outputs/tables/km_by_adjacent_biz_200m.csv` | 4단계 |
 | — | 표 5 | 변수 선택 결과(반경·네트워크·SD 위험식 변수, 업력 형태, λ 식별) | `outputs/tables/cox_radius_models.csv`, `cox_network_models.csv`, `outputs/yearly/sd_params.csv`, `var_check_age.csv`, `var_check_lambda.csv` | 4·8·8b단계 |
+| — | 표 15~17, 5.9절 | 실제 자료로 검증한 모형 보완: 위험식 시간 밖 AUC, 동기화·나우캐스팅, 위험 점수 검증 | `outputs/yearly/var_check_hazard_auc.csv`, `outputs/twin_rl/twin_sync.csv`, `twin_params.csv`, `s2r_sensor_folds.csv` | 8b·15·17단계 |
 | 표 1 | 표 6 | 반경별 경쟁 변수 HR | `outputs/tables/cox_radius_models.csv`, `cox_full_300m_model_b.csv` | 4단계 |
 | 표 2 | 표 7 | 경쟁 네트워크 지표 HR, 우도비 검정 | `outputs/tables/cox_network_models.csv` | 4단계 |
 | 3.1절 본문 | 표 8, 5.5절 | 강건성, 시간가변 계수 | `outputs/tables/cox_robustness_300m.csv`, `cox_time_varying_r.csv` | 4단계 |

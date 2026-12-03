@@ -10,9 +10,11 @@
                (data/interim/category_automation_rates.csv의 automation_rate)을 만들어
                (a) corr(BIZ200, D200), (b) 8단계 식에 D200/10을 더했을 때의 계수와 p,
                (c) BIZ*(λ) = BIZ200 − λ·D200 하나만 넣었을 때 λ 격자의 프로파일 우도와 95% 구간(우도비 3.84 기준)을 본다.
+(3) 위험식 보완  기말 레포트 5.9절 표 15. 평가 연도(2023·2024·2025) 이전 전이로만 학습한 위험식의 점포 단위 시간 밖 AUC를
+               표 10 사양(8단계), + 동·연도 고정효과, + 개업 1년 차 더미(15단계 채택 사양) 세 가지로 비교한다.
 
 입력  8단계 모듈(코호트 5개), data/interim/category_automation_rates.csv
-출력  outputs/yearly/var_check_age.csv, var_check_lambda.csv, var_check_log.txt
+출력  outputs/yearly/var_check_age.csv, var_check_lambda.csv, var_check_hazard_auc.csv, var_check_log.txt
 실행  python code/08b_variable_checks.py > outputs/yearly/var_check_log.txt   (약 1분)
 """
 import os, sys, importlib.util, warnings
@@ -79,3 +81,20 @@ if __name__ == '__main__':
     sub = L.set_index('lam').llf
     print(f'  λ = 0 / 0.5 / 1.0의 로그우도: {sub[0.0]:.3f} / {sub[0.5]:.3f} / {sub[1.0]:.3f}  (최대 차이 {sub[[0.0, 0.5, 1.0]].max() - sub[[0.0, 0.5, 1.0]].min():.3f})')
     print('  → λ는 이 자료로 식별되지 않으므로 10단계에서는 λ = 0.5를 기준, 1.0을 민감도로 둔다.')
+
+    # (3) 위험식 보완: 시간 밖 AUC (기말 레포트 표 15)
+    folds = (([2021, 2022], 2023), ([2021, 2022, 2023], 2024), ([2021, 2022, 2023, 2024], 2025))
+    fam = sm.families.Binomial(link=sm.families.links.CLogLog()); X10 = base + ['log_age']; H = []
+    H.append({'spec': '표 10 사양(8단계)', **{te: roc_auc_score(P[P.year == te].y, P[P.year == te][X10].astype(float) @
+              sm.GLM(P[P.year < te].y, P[P.year < te][X10].astype(float), family=fam).fit().params) for _, te in folds}})
+    for env, name in (('0', '+ 동·연도 고정효과'), ('1', '+ 개업 1년 차 [15단계 채택]')):
+        os.environ['AGE1'] = env
+        sp = importlib.util.spec_from_file_location(f'tw{env}', os.path.join(W, 'code', '15_digital_twin.py'))
+        tw = importlib.util.module_from_spec(sp); sys.modules[f'tw{env}'] = tw; sp.loader.exec_module(tw); row = {'spec': name}
+        for tr, te in folds:
+            hz = tw.fit_hazard(tr); st = tw.state_from(tw.CO[te]); C, B, _, _ = tw.counts(st)
+            row[te] = roc_auc_score(tw.CO[te].ev.values, tw.lin(hz['beta'], st, C, B))
+        H.append(row)
+    H = pd.DataFrame(H); H['mean'] = H[[2023, 2024, 2025]].mean(axis=1)
+    H.to_csv(os.path.join(OUT, 'var_check_hazard_auc.csv'), index=False, encoding='utf-8-sig')
+    print('\n[위험식 보완: 시간 밖 AUC, 평가 연도별]'); print(H.round(3).to_string(index=False))
